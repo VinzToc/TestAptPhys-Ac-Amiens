@@ -176,7 +176,7 @@ nav button{background:#eeeefa;color:#34347e}nav button.act{background:linear-gra
 body.n6 .nivbadge{background:linear-gradient(#f2323f,#c2000d)}
 .tag{background:#e9e9fb;color:#000091}
 .pied{max-width:952px;margin:14px auto 110px;padding:12px 16px;border-radius:16px;background:#ffffff14;color:#e8e8fb;font-size:.78rem;line-height:1.5;text-align:center}
-.pied b{color:#fff}.pied .ia2{display:inline-block;background:#fff;color:#e1000f;font-weight:800;border-radius:20px;padding:2px 10px;margin-bottom:6px}
+.pied b{color:#fff}.pied .ia2{display:inline-block;background:#fff;color:#1e1e1e;font-weight:600;border-radius:20px;padding:4px 14px;margin-bottom:6px}.pied .ia2 b{color:#000091}
 .pied details{margin-top:6px;text-align:left}.pied summary{cursor:pointer;text-align:center;font-weight:700}
 @media(max-width:520px){.hd img{height:58px}.hd h1{font-size:1.25rem}}
 @media print{.pied{display:none}.hd{display:none}}
@@ -188,3 +188,6 @@ body.n6 .nivbadge{background:linear-gradient(#f2323f,#c2000d)}
 .cmpform{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.cmpform label{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:.82rem;color:var(--navy)}
 .cmpform input,.cmpform select{padding:10px;border-radius:12px;border:2px solid #00009133;font-size:.95rem;font-family:inherit;color:var(--ink);background:#fff}
 #aOut h3{margin:0 0 10px;font-size:1rem;color:var(--navy)}
+
+.autosave{margin-top:14px;padding:12px 14px;border-radius:14px;background:#f1f1fb;border-left:5px solid #e1000f}.autosave h3{margin:0 0 6px;font-size:.95rem;color:var(--navy)}
+.hd p sup{font-size:.6em}

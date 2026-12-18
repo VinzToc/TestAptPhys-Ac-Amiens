@@ -8,15 +8,26 @@
 
 </head><body>
 <header class="hd"><img src="icons/logo-academie-amiens.png" alt="Académie d'Amiens – Liberté Égalité Fraternité">
- <div><h1>Test<span class="tm">Apt</span><span class="ac">Phys</span></h1><p id="hdSub">Luc Léger · Saut sans élan · Vitesse 50 m</p><span id="nivBadge" class="nivbadge"></span><br><span class="ia">✦ Produite avec l'assistance de l'IA</span></div></header>
+ <div><h1>Test<span class="tm">Apt</span><span class="ac">Phys</span></h1><p id="hdSub">Tests d'aptitude physique des élèves de 6<sup>e</sup>, 2<sup>nde</sup> et tests complémentaires</p><span id="nivBadge" class="nivbadge"></span></div></header>
 
 <main>
 <!-- ───────── ACCUEIL ───────── -->
 <section id="v-home" class="view act">
+ <div class="card" id="installCard" hidden>
+  <h2>📲 Installer l'application</h2>
+  <p class="hint" id="installTxt" style="margin-top:0">Installez TestAptPhys sur cet appareil : icône sur l'écran d'accueil, ouverture plein écran, fonctionnement hors ligne.</p>
+  <div class="row"><button class="btn ok" id="installBtn">📲 Installer</button><button class="btn s" id="installLater">Plus tard</button></div>
+ </div>
+
  <div class="card">
-  <h2>👥 Élèves <span class="tag" id="stuInfo"></span></h2>
-  <div class="row"><button class="btn b" id="btnFetch">📥 Importer la liste des élèves (CSV Pronote)</button></div>
-  <p class="hint">Importez l'export CSV d'une classe depuis Pronote (le sexe, colonne « Sexe », est repris pour les barèmes). Vous pouvez aussi importer directement un fichier de la plateforme nationale : les élèves sont alors créés d'après ce fichier.</p>
+  <h2>📥 Import des données <span class="tag" id="stuInfo"></span></h2>
+  <div class="iobtns">
+   <button class="btn g" id="btnImp">🏛 Importer un fichier de la plateforme nationale ou une sauvegarde</button>
+   <button class="btn b" id="btnFetch">📋 Importer la liste des élèves (CSV Pronote)</button>
+  </div>
+  <p class="hint">Le fichier de la plateforme nationale (export des résultats) crée les élèves s'ils ne sont pas déjà dans l'application. La liste CSV de Pronote apporte les classes et le <b>sexe</b> utilisé par les barèmes. Une sauvegarde complète de l'application (.xlsx) se restaure avec le même bouton.</p>
+  <input id="impIn" type="file" accept=".xlsx,.csv,text/csv" hidden>
+  <div id="impMsg" class="msg"></div>
   <div id="msg" class="msg"></div>
  </div>
 
@@ -49,16 +60,20 @@
  </div>
 
  <div class="card">
-  <h2>⇅ Import / Exports</h2>
+  <h2>⬇ Exports</h2>
   <label class="scope">Pour <select id="expScope"></select></label>
   <div class="iobtns">
-   <button class="btn g" id="btnImp">📂 Importer un fichier de sauvegarde ou issu de la plateforme nationale</button>
    <button class="btn ok" id="savePortal">💾 Sauvegarde complète de l'application (.xlsx)</button>
    <button class="btn ok" id="expStats">📊 Exporter les statistiques (Excel)</button>
    <button class="btn b" id="expOff">🏛 Exporter au format plateforme nationale (sixième)</button>
   </div>
-  <input id="impIn" type="file" accept=".xlsx,.csv,text/csv" hidden>
   <div id="saveMsg" class="msg"></div>
+  <div class="autosave" id="autoBox">
+   <h3>🔄 Enregistrement automatique</h3>
+   <p class="hint" id="autoTxt" style="margin-top:0"></p>
+   <div class="row"><button class="btn g" id="autoPick">📁 Choisir un dossier</button><button class="btn s" id="autoNow" hidden>Enregistrer maintenant</button><button class="btn s" id="autoOff" hidden>Désactiver</button></div>
+   <div id="autoSt" class="msg"></div>
+  </div>
   <details class="set"><summary>⚙ Réglages</summary>
    <label>Palier enregistré quand un élève s'arrête
     <select id="setPalier"><option value="cur">Palier en cours (recommandé)</option><option value="done">Dernier palier terminé (en cours − 1)</option></select></label>
@@ -125,8 +140,8 @@
 </main>
 
 <footer class="pied">
- <span class="ia2">✦ Application produite avec l'assistance de l'intelligence artificielle</span><br>
- <b>TestAptPhys – Académie d'Amiens</b> · © 2026 <b>VinZNeuron – Vincent TOCQUIN</b> · tous droits réservés<br>
+ <span class="ia2"><b>TestAptPhys – Académie d'Amiens</b> · © 2026 <b>VinZNeuron – Vincent TOCQUIN</b> · tous droits réservés</span><br>
+ ✦ Application produite avec l'assistance de l'intelligence artificielle<br>
  Version <span id="ver"></span> · données stockées uniquement sur cet appareil
  <details><summary>À propos · confidentialité</summary>
   <p>Application indépendante, conçue et maintenue par VinZNeuron (Vincent TOCQUIN), enseignant d'EPS. Le code et les contenus ont été produits avec l'assistance d'un modèle d'intelligence artificielle (Claude, Anthropic), puis relus et validés par leur auteur. Cette application n'est pas un service officiel du ministère de l'Éducation nationale ni du rectorat ; le logo de l'académie d'Amiens est utilisé pour l'identification de l'usage académique.</p>
@@ -152,4 +167,5 @@
 <script src="app.js"></script>
 <script src="analyse.js"></script>
 <script src="comparatif.js"></script>
+<script src="outils.js"></script>
 </body></html>

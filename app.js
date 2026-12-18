@@ -93,7 +93,7 @@ function applyNiv(){const n=NV(),d=dist(n),I=TA.NIV[n],man=SET.niv[SET.classe];
  $('#nivBadge').textContent=SET.classe?`${I.lab.toUpperCase()} · ${d} m`:'';$('#nivBadge').hidden=!SET.classe;
  $$('#segNiv button').forEach(b=>b.classList.toggle('act',b.dataset.niv?b.dataset.niv===man:!man));
  $('#nivInfo').innerHTML=SET.classe?`Classe <b>${esc(SET.classe)}</b> : niveau <b>${I.lab}</b>${man?'':' <i>(détecté automatiquement d\'après le nom)</i>'} · épreuve de vitesse sur <b>${d} m</b> · barème ${n==='6'?'sixième (identique filles / garçons)':'seconde (selon le sexe)'}`:'';
- $('#hdSub').textContent=`Luc Léger · Saut sans élan · Vitesse ${d} m`;
+
  $('#navVit').textContent=d+' m';$('#tbVit').textContent=`Vitesse ${d} m`;$('#vitTitle').textContent=`⚡ Vitesse ${d} m`;
  $('#vitHint').innerHTML=`Saisissez le temps de chaque essai en <b>secondes</b> et <b>dixièmes</b> (ex. ${n==='6'?'6 s 4':'8 s 4'}). Le meilleur temps est retenu.${n==='6'?' Le 2ᵉ essai est facultatif.':''}`;
  $('#sexHint').innerHTML=n==='6'?'Cochez les élèves <b>présents</b> : les autres apparaissent en gris dans les résultats. En sixième, le barème est le même pour les filles et les garçons (le sexe est facultatif).':'Cochez les élèves <b>présents</b> : les autres apparaissent en gris dans les résultats. Touchez la pastille <b>♀ / ♂</b> pour corriger le sexe (nécessaire pour appliquer le barème).'}
@@ -144,7 +144,7 @@ async function importSexe(f){
  return{ok,none}}
 /* import unique : export de la plateforme nationale, sauvegarde TestAptPhys (.xlsx) ou liste Pronote (.csv) — le format est reconnu automatiquement */
 $('#btnImp').onclick=()=>$('#impIn').click();
-$('#impIn').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;const out=$('#saveMsg');
+$('#impIn').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;const out=$('#impMsg');
  const say=(t,ok)=>{out.className='msg '+(ok===false?'ko':'ok');out.textContent=t};
  try{const buf=await f.arrayBuffer();let off=null;if(!/\.csv$/i.test(f.name))off=await OFF.parse(buf).catch(()=>null);
   if(off){if(!STU.length)await load();
