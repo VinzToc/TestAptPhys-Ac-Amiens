@@ -1,0 +1,155 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TestAptPhys – Académie d'Amiens</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000091">
+<meta name="author" content="VinZNeuron – Vincent TOCQUIN"><meta name="description" content="TestAptPhys – tests d'aptitude physique (Académie d'Amiens). Application produite avec l'assistance de l'intelligence artificielle.">
+<link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-maskable-192.png">
+<link rel="stylesheet" href="app.css">
+
+</head><body>
+<header class="hd"><img src="icons/logo-academie-amiens.png" alt="Académie d'Amiens – Liberté Égalité Fraternité">
+ <div><h1>Test<span class="tm">Apt</span><span class="ac">Phys</span></h1><p id="hdSub">Luc Léger · Saut sans élan · Vitesse 50 m</p><span id="nivBadge" class="nivbadge"></span><br><span class="ia">✦ Produite avec l'assistance de l'IA</span></div></header>
+
+<main>
+<!-- ───────── ACCUEIL ───────── -->
+<section id="v-home" class="view act">
+ <div class="card">
+  <h2>👥 Élèves <span class="tag" id="stuInfo"></span></h2>
+  <div class="row"><button class="btn b" id="btnFetch">📥 Importer la liste des élèves (CSV Pronote)</button></div>
+  <p class="hint">Importez l'export CSV d'une classe depuis Pronote (le sexe, colonne « Sexe », est repris pour les barèmes). Vous pouvez aussi importer directement un fichier de la plateforme nationale : les élèves sont alors créés d'après ce fichier.</p>
+  <div id="msg" class="msg"></div>
+ </div>
+
+ <div class="card">
+  <h2>🎯 Séance</h2>
+  <div class="row sel">
+   <label>Classe<select id="selClasse"></select></label>
+   <label>Date du test<input type="date" id="selDate"></label>
+  </div>
+  <div class="seg" id="segNiv" role="group" aria-label="Niveau de la classe">
+   <button data-niv="2">🎓 Seconde<small>vitesse 50 m</small></button><button data-niv="6">🎒 Sixième<small>vitesse 30 m</small></button><button data-niv="" class="auto">Auto</button>
+  </div>
+  <div class="nivbanner" id="nivInfo"></div>
+  <div class="row" style="margin-top:12px"><b id="presCnt"></b>
+   <span class="sp"></span><button class="btn s" id="allOn">Tout cocher</button><button class="btn s" id="allOff">Tout décocher</button></div>
+  <div id="warnSex" class="warn" hidden></div>
+  <div id="roster" class="roster"></div>
+  <p class="hint" id="sexHint"></p>
+ </div>
+
+ <div class="card">
+  <h2>🏁 Épreuves</h2>
+  <div class="tests">
+   <button class="tbtn" data-go="ll"><span class="ic">🏃</span><b>VMA – Luc Léger</b><small id="st-ll"></small></button>
+   <button class="tbtn" data-go="saut"><span class="ic">🦘</span><b>Saut pieds joints sans élan</b><small id="st-saut"></small></button>
+   <button class="tbtn" data-go="vit"><span class="ic">⚡</span><b id="tbVit">Vitesse 50 m</b><small id="st-vit"></small></button>
+   <button class="tbtn cp" data-go="compl"><span class="ic">🧩</span><b>Tests complémentaires</b><small id="st-compl"></small></button>
+   <button class="tbtn an" data-go="ana"><span class="ic">📈</span><b>Bilan</b><small>analyse · comparatif</small></button>
+  </div>
+ </div>
+
+ <div class="card">
+  <h2>⇅ Import / Exports</h2>
+  <label class="scope">Pour <select id="expScope"></select></label>
+  <div class="iobtns">
+   <button class="btn g" id="btnImp">📂 Importer un fichier de sauvegarde ou issu de la plateforme nationale</button>
+   <button class="btn ok" id="savePortal">💾 Sauvegarde complète de l'application (.xlsx)</button>
+   <button class="btn ok" id="expStats">📊 Exporter les statistiques (Excel)</button>
+   <button class="btn b" id="expOff">🏛 Exporter au format plateforme nationale (sixième)</button>
+  </div>
+  <input id="impIn" type="file" accept=".xlsx,.csv,text/csv" hidden>
+  <div id="saveMsg" class="msg"></div>
+  <details class="set"><summary>⚙ Réglages</summary>
+   <label>Palier enregistré quand un élève s'arrête
+    <select id="setPalier"><option value="cur">Palier en cours (recommandé)</option><option value="done">Dernier palier terminé (en cours − 1)</option></select></label>
+  </details>
+  <div class="row danger"><button class="btn r" id="btnWipe">🗑 Effacer les résultats (garder la liste d'élèves)</button><button class="btn r" id="btnWipeAll">☢ Tout vider (élèves, résultats, comparatifs)</button></div>
+  <p class="rgpd">🔒 Les données restent <b>uniquement sur cet appareil</b> (stockage local du navigateur) ; aucune donnée nominative n'est transmise (le comparatif n'échange que des effectifs anonymes).</p>
+ </div>
+</section>
+
+<!-- ───────── LUC LÉGER ───────── -->
+<section id="v-ll" class="view">
+ <div class="vh"><button class="back" data-go="home">← Accueil</button><h2>🏃 VMA – Navette Luc Léger</h2></div>
+ <div class="card ll-top">
+  <div class="chrono" id="llChrono">0:00</div>
+  <div class="llinfo" id="llInfo">Prêt</div>
+  <div class="llnext" id="llNext"></div>
+  <div class="row c">
+   <button class="btn b big" id="llStart">▶ Début de l'épreuve</button>
+   <button class="btn r big" id="llStopAll">⏹ Arrêter pour tous</button>
+   <button class="btn ok big" id="llSave">💾 Enregistrer et terminer</button>
+  </div>
+  <div class="audioSt" id="llAudio"></div>
+ </div>
+ <p class="hint w">Quand un élève s'arrête, touchez son bouton : son palier et sa VMA sont enregistrés.</p>
+ <div class="llgrid" id="llGrid"></div>
+</section>
+
+<!-- ───────── SAUT ───────── -->
+<section id="v-saut" class="view">
+ <div class="vh"><button class="back" data-go="home">← Accueil</button><h2>🦘 Saut pieds joints sans élan</h2></div>
+ <p class="hint w">Saisissez la longueur de chaque essai en <b>mètres</b> et <b>centimètres</b> (ex. 2 m 15). Le meilleur essai est retenu.</p>
+ <div id="trSaut" class="trials"></div>
+ <div class="row c savebar"><button class="btn ok big" data-save="saut">💾 Enregistrer et terminer</button></div>
+</section>
+
+<!-- ───────── VITESSE ───────── -->
+<section id="v-vit" class="view">
+ <div class="vh"><button class="back" data-go="home">← Accueil</button><h2 id="vitTitle">⚡ Vitesse 50 m</h2></div>
+ <p class="hint w" id="vitHint"></p>
+ <div id="trVit" class="trials"></div>
+ <div class="row c savebar"><button class="btn ok big" data-save="vit">💾 Enregistrer et terminer</button></div>
+</section>
+
+<!-- ───────── TESTS COMPLÉMENTAIRES ───────── -->
+<section id="v-compl" class="view">
+ <div class="vh"><button class="back" data-go="home">← Accueil</button><h2>🧩 Tests complémentaires</h2></div>
+ <div class="seg cseg" id="cSeg"></div>
+ <p class="hint w" id="cHint"></p>
+ <div class="row c"><button class="btn b big" id="cCount" hidden>▶ Chrono 30 s</button></div>
+ <div id="cList" class="clist"></div>
+ <details class="set card" id="cSeuils"></details>
+ <p class="hint w">Les saisies sont enregistrées automatiquement. Les résultats apparaissent dans « Analyse » et dans l'export.</p>
+</section>
+
+<!-- ───────── ANALYSE ───────── -->
+<section id="v-ana" class="view">
+ <div class="vh"><button class="back" data-go="home">← Accueil</button><h2>📈 Bilan</h2></div>
+ <div class="atabs" id="aTabs"></div>
+ <div class="abar" id="aBar"></div>
+ <div class="row" id="aAct"><button class="btn g" id="aXls">⬇ Excel</button><button class="btn g" id="aPdf">🖨 PDF / Imprimer</button></div>
+ <div id="aOut"></div>
+</section>
+
+</main>
+
+<footer class="pied">
+ <span class="ia2">✦ Application produite avec l'assistance de l'intelligence artificielle</span><br>
+ <b>TestAptPhys – Académie d'Amiens</b> · © 2026 <b>VinZNeuron – Vincent TOCQUIN</b> · tous droits réservés<br>
+ Version <span id="ver"></span> · données stockées uniquement sur cet appareil
+ <details><summary>À propos · confidentialité</summary>
+  <p>Application indépendante, conçue et maintenue par VinZNeuron (Vincent TOCQUIN), enseignant d'EPS. Le code et les contenus ont été produits avec l'assistance d'un modèle d'intelligence artificielle (Claude, Anthropic), puis relus et validés par leur auteur. Cette application n'est pas un service officiel du ministère de l'Éducation nationale ni du rectorat ; le logo de l'académie d'Amiens est utilisé pour l'identification de l'usage académique.</p>
+  <p>Confidentialité (RGPD) : la liste des élèves et les résultats sont conservés <b>uniquement dans le navigateur de cet appareil</b>. Rien n'est envoyé à un serveur. Les fichiers de comparaison entre établissements ne contiennent que des effectifs agrégés (aucun nom, aucun prénom) ; vous restez libre de les transmettre.</p>
+ </details>
+</footer>
+<div id="toast" class="toast"></div>
+<nav id="nav">
+ <button data-go="home" class="act">🏠<span>Accueil</span></button>
+ <button data-go="ll">🏃<span>Luc Léger</span></button>
+ <button data-go="saut">🦘<span>Saut</span></button>
+ <button data-go="vit">⚡<span id="navVit">50 m</span></button>
+ <button data-go="compl">🧩<span>Compl.</span></button>
+ <button data-go="ana">📈<span>Bilan</span></button>
+</nav>
+<script src="version.js"></script>
+<script src="eps-core.js"></script>
+<script>EPS.useDB("TestAptPhysAmiens")</script>
+<script src="tests-core.js"></script>
+<script src="xlsx-writer.js"></script>
+<script src="stats-export.js"></script>
+<script src="official.js"></script>
+<script src="app.js"></script>
+<script src="analyse.js"></script>
+<script src="comparatif.js"></script>
+</body></html>
