@@ -31,7 +31,7 @@ function mineAll(){
   const last=rs.map(s=>s.date).filter(Boolean).sort().pop()||'';
   /* élèves sans RNE ou RNE = celui de « mon établissement » : établissement renseigné ci-dessous ; autre RNE : établissement distinct */
   const own=!rne||(E.uai&&norm(E.uai)===norm(rne));
-  const et=own?{nom:E.nom,uai:E.uai||rne,bassin:E.bassin,dept:E.dept,acad:E.acad}:{nom:'Établissement '+rne,uai:rne,bassin:'',dept:'',acad:E.acad};
+  const et=own?{nom:E.nom,uai:E.uai||rne,bassin:E.bassin,dept:E.dept,acad:E.acad}:(()=>{const g=J('tpa_etabnames',{})[rne]||{};return{nom:g.nom||'Établissement '+rne,uai:rne,bassin:g.bassin||'',dept:g.dept||'',acad:E.acad}})();
   out.push({app:FMT,fmt:1,genere:isoToday(),annee:schoolYear(last),etab:et,niv,mine:own})});
  return out}
 const mine=()=>mineAll().find(d=>d.mine)||null;

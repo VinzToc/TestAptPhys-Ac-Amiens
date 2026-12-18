@@ -156,6 +156,11 @@ $('#impIn').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if
    let rne=rneOf(f.name);
    if(!rne){const def=(()=>{try{return(JSON.parse(LS('tpa_etab')||'{}').uai||'').toUpperCase()}catch(e){return''}})();
     const v=prompt("Le nom du fichier ne contient pas de numéro RNE (UAI) de l'établissement, ex. 0801234A.\n\nSaisissez le RNE de l'établissement d'origine de ces élèves (facultatif) :",def);rne=rneOf(' '+(v||'')+' ')||(/^\d{7}[A-Za-z]$/.test((v||'').trim())?v.trim().toUpperCase():'')}
+   /* nom de l'établissement : proposé à l'import s'il n'est pas déjà connu (mon établissement, ou table RNE → nom mémorisée) */
+   {const J=k=>{try{return JSON.parse(LS(k)||'{}')}catch(e){return{}}},R=J('tpa_etabnames'),E=J('tpa_etab'),own=!rne||(E.uai||'').toUpperCase()===rne||(!E.nom&&!E.uai);
+    const known=own?E.nom:(R[rne]&&R[rne].nom);
+    if(!known){const v=(prompt(`Nom de l'établissement${rne?' (RNE '+rne+')':''} — facultatif :\n\nIl sera affiché dans la liste des élèves et dans le comparatif.`,'')||'').trim();
+     if(v){if(own){E.nom=v;if(rne&&!E.uai)E.uai=rne;LS('tpa_etab',JSON.stringify(E))}else{R[rne]=Object.assign(R[rne]||{},{nom:v});LS('tpa_etabnames',JSON.stringify(R))}}}}
    const libre=!STU.length;let r=await importOfficial(off,libre,rne);
    if(!libre&&r.none.length&&confirm(`${r.none.length} élève(s) du fichier ne figurent pas dans la liste (ex. ${r.none.slice(0,3).join(', ')}).\n\nLes ajouter à l'application et importer leurs résultats ?\n\nOK = les ajouter · Annuler = les ignorer`))r=await importOfficial(off,true,rne);
    if(r.date)SET.date=r.date;renderHome();
