@@ -23,7 +23,7 @@ function data(){
    if(absent)lv[t]='Absent';else if(ne.includes(t))lv[t]='Non évalué';
    else{let c=val[t]!=null&&bk?fn[t](val[t],bk):null;lv[t]=c?CODE[c]:(LV.includes(l[sk[t]])?l[sk[t]]:'Non évalué')}});
   const cx={};TA.CT.forEach(c=>{cx[c.id]=pf(l[c.key])});
-  out.push({e,classe:e.classe,nom:(e.nom||'').toUpperCase(),prenom:e.prenom||'',sx,niv,date:l.Date||'',val,lv,cx,absent})});
+  out.push({e,etab:T0.etabOf(e),classe:e.classe,nom:(e.nom||'').toUpperCase(),prenom:e.prenom||'',sx,niv,date:l.Date||'',val,lv,cx,absent})});
  return out.sort((a,b)=>a.nom.localeCompare(b.nom,'fr',{numeric:true})||a.prenom.localeCompare(b.prenom,'fr'))}
 const classesOf=d=>[...new Set(d.map(s=>s.classe))].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true}));
 const countLv=(list,t)=>LV.map(l=>list.filter(s=>s.lv[t]===l).length);
@@ -68,7 +68,7 @@ function ficheOf(s){
  return{s,rows,cp}}
 function ficheHtml(f){const s=f.s;
  const tr=(r,c)=>`<tr><td>${esc(r.nom)}</td><td class="c">${esc(r.v)}</td><td class="lv" style="background:${COL[r.lv]||'#eef1f8'};${r.lv&&COL[r.lv]?'':'color:#10264f'}">${r.lv}</td></tr>`;
- return `<div class="fiche"><h2>Fiche récapitulative EPS</h2><div class="inf"><b>Nom</b><span>${esc(s.nom)}</span><b>Prénom</b><span>${esc(s.prenom)}</span><b>Classe</b><span>${esc(s.classe)}</span><b>Niveau</b><span>${TA.NIV[s.niv].lab}</span><b>Date des tests</b><span>${frDate(s.date)}</span></div>`
+ return `<div class="fiche"><h2>Fiche récapitulative EPS</h2><div class="inf"><b>Nom</b><span>${esc(s.nom)}</span><b>Prénom</b><span>${esc(s.prenom)}</span><b>Classe</b><span>${esc(s.classe)}</span>${s.etab?`<b>Établissement</b><span>${esc(s.etab)}</span>`:''}<b>Niveau</b><span>${TA.NIV[s.niv].lab}</span><b>Date des tests</b><span>${frDate(s.date)}</span></div>`
   +`<table class="at ft"><tr><th>Épreuve</th><th>Résultat</th><th>Niveau</th></tr>${f.rows.map(tr).join('')}</table>`
   +(f.cp.length?`<h3>Tests complémentaires</h3><table class="at ft"><tr><th>Test</th><th>Résultat</th><th>Niveau</th></tr>${f.cp.map(tr).join('')}</table>`:'')
   +'<div class="aleg">'+LV.map(l=>`<span><i style="background:${COL[l]}"></i>${l}</span>`).join('')+'</div></div>'}

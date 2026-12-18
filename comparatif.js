@@ -21,18 +21,24 @@ const dkey=d=>(norm(d.etab.uai)||norm(d.etab.nom))+'|'+d.annee;
 const empty=()=>({F:[0,0,0,0,0],M:[0,0,0,0,0],'?':[0,0,0,0,0]});
 
 /* ───────── synthèse de mon établissement (calculée en direct) ───────── */
-function mine(){
- const E=etab(),rows=window.ANA.data();if(!rows.length)return null;
- const niv={};
- rows.forEach(s=>{const n=niv[s.niv]||(niv[s.niv]={eff:{F:0,M:0,'?':0},t:{pal:empty(),sau:empty(),vit:empty()}}),sx=s.sx==='F'||s.sx==='M'?s.sx:'?';
-  n.eff[sx]++;TESTS.forEach(([t])=>{const i=LVN.indexOf(s.lv[t]);if(i>=0)n.t[t][sx][i]++})});
- const last=rows.map(s=>s.date).filter(Boolean).sort().pop()||'';
- return{app:FMT,fmt:1,genere:isoToday(),annee:schoolYear(last),etab:{nom:E.nom,uai:E.uai,bassin:E.bassin,dept:E.dept,acad:E.acad},niv,mine:true}}
+function mineAll(){
+ const E=etab(),rows=window.ANA.data();if(!rows.length)return[];
+ const by=new Map();rows.forEach(s=>{const k=s.etab||'';(by.get(k)||by.set(k,[]).get(k)).push(s)});
+ const out=[];
+ by.forEach((rs,rne)=>{const niv={};
+  rs.forEach(s=>{const n=niv[s.niv]||(niv[s.niv]={eff:{F:0,M:0,'?':0},t:{pal:empty(),sau:empty(),vit:empty()}}),sx=s.sx==='F'||s.sx==='M'?s.sx:'?';
+   n.eff[sx]++;TESTS.forEach(([t])=>{const i=LVN.indexOf(s.lv[t]);if(i>=0)n.t[t][sx][i]++})});
+  const last=rs.map(s=>s.date).filter(Boolean).sort().pop()||'';
+  /* élèves sans RNE ou RNE = celui de « mon établissement » : établissement renseigné ci-dessous ; autre RNE : établissement distinct */
+  const own=!rne||(E.uai&&norm(E.uai)===norm(rne));
+  const et=own?{nom:E.nom,uai:E.uai||rne,bassin:E.bassin,dept:E.dept,acad:E.acad}:{nom:'Établissement '+rne,uai:rne,bassin:'',dept:'',acad:E.acad};
+  out.push({app:FMT,fmt:1,genere:isoToday(),annee:schoolYear(last),etab:et,niv,mine:own})});
+ return out}
+const mine=()=>mineAll().find(d=>d.mine)||null;
 const stored=()=>J(K_DATA,[]);
 function allData(){
- const m=mine(),list=stored();
- if(m&&m.etab.nom){const k=dkey(m);return [m,...list.filter(d=>dkey(d)!==k)]}
- return list}
+ const live=mineAll().filter(d=>d.etab.nom),keys=new Set(live.map(dkey));
+ return [...live,...stored().filter(d=>!keys.has(dkey(d)))]}
 
 /* ───────── agrégation ───────── */
 const GROUP={etab:d=>d.etab.nom||'(établissement sans nom)',bassin:d=>d.etab.bassin||'(bassin non renseigné)',dept:d=>d.etab.dept||'(département non renseigné)',acad:d=>d.etab.acad?'Académie de '+d.etab.acad:'(académie non renseignée)'};
@@ -140,7 +146,7 @@ document.addEventListener('click',async ev=>{
  if(c==='saveE'){W(K_ETAB,readEtab());toast('✔ Établissement enregistré');R()}
  else if(c==='expMine'){W(K_ETAB,readEtab());const m=mine();if(!etab().nom){toast("Renseignez d'abord le nom de l'établissement.");return}
   if(!m){toast("Aucun résultat enregistré à synthétiser.");return}delete m.mine;saveJSON(m,`Synthese_TestAptPhys_${slug(m.etab.nom)}_${m.annee}.json`);toast('⬇ Synthèse exportée (effectifs anonymes)');R()}
- else if(c==='expAll'){const l=stored();const m=mine();if(m&&m.etab.nom){const x={...m};delete x.mine;l.unshift(x)}if(!l.length){toast('Rien à exporter.');return}
+ else if(c==='expAll'){const l=stored();mineAll().filter(d=>d.etab.nom).forEach(m=>{const x={...m};delete x.mine;l.unshift(x)});if(!l.length){toast('Rien à exporter.');return}
   saveJSON({app:FMT,fmt:1,genere:isoToday(),datasets:l.map(d=>{const x={...d};delete x.mine;return x})},`Compilation_TestAptPhys_${isoToday()}.json`);toast('⬇ Compilation exportée')}
  else if(c==='imp')$('#cmpIn').click();
  else if(c==='demo'){const r=merge(demo());toast(`🧪 ${r.add+r.upd} établissements fictifs chargés`);R()}

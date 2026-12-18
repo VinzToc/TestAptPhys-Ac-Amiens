@@ -10,7 +10,7 @@ const pf=v=>{if(v==null||v==='')return null;const x=typeof v==='number'?v:parseF
 const isoToday=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const frDate=d=>d?d.split('-').reverse().join('/'):'';
 const K={date:'Date',niv:'Niveau',sexe:'Sexe',pres:'Présent',pal:'Palier',vma:'VMA (km/h)',ll:'Temps Luc Léger (s)',v1:'Vitesse 50 m essai 1 (s)',v2:'Vitesse 50 m essai 2 (s)',vit:'Vitesse 50 m (s)',
- s1:'Saut essai 1 (cm)',s2:'Saut essai 2 (cm)',sau:'Saut sans élan (cm)',lpal:'Niveau Palier',lvit:'Niveau Vitesse',lsau:'Niveau Saut',ne:'Non évalué (tests)',src:'Source'};
+ s1:'Saut essai 1 (cm)',s2:'Saut essai 2 (cm)',sau:'Saut sans élan (cm)',lpal:'Niveau Palier',lvit:'Niveau Vitesse',lsau:'Niveau Saut',ne:'Non évalué (tests)',src:'Source',etab:'Établissement (RNE)'};
 const K6={v1:'Vitesse 30 m essai 1 (s)',v2:'Vitesse 30 m essai 2 (s)',vit:'Vitesse 30 m (s)'};   // sixième : 30 m
 const vkeys=niv=>niv==='6'?K6:K;
 const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}};
@@ -28,6 +28,9 @@ let STU=[];
 async function load(){await migrate();STU=(await EPS.getExt(APP)).sort((a,b)=>(a.nom+' '+a.prenom).localeCompare(b.nom+' '+b.prenom,'fr'))}
 const lignes=e=>Array.isArray(e.data.lignes)?e.data.lignes:[];
 const lig=(e,d=SET.date)=>lignes(e).find(l=>l.Date===d);
+/* établissement d'origine (RNE / UAI) : lu dans le nom du fichier de la plateforme nationale à l'import */
+const etabOf=e=>String(e.data.Etab||[...lignes(e)].reverse().map(l=>l[K.etab]).find(Boolean)||'').toUpperCase();
+const rneOf=name=>{const m=/(?:^|[^0-9A-Za-z])(\d{7}[A-Za-z])(?=[^0-9A-Za-z]|$)/.exec(String(name||''));return m?m[1].toUpperCase():''};
 const sexOf=e=>TA.normSex(e.data.Sexe)||TA.normSex(e.sexe)||TA.normSex([...lignes(e)].reverse().map(l=>l.Sexe).find(Boolean));
 const classes=()=>[...new Set(STU.map(e=>e.classe).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true}));
 const roster=(c=SET.classe)=>STU.filter(e=>e.classe===c);
@@ -55,6 +58,7 @@ async function patch(e,p,date=SET.date,lvO){
  const arr=lignes(e).map(x=>({...x}));let l=arr.find(x=>x.Date===date);if(!l){l={Date:date};arr.push(l)}
  for(const k in p){if(p[k]==null)delete l[k];else l[k]=p[k]}
  const sx=sexOf(e),niv=nivOf(e.classe);if(sx)l[K.sexe]=sx;else delete l[K.sexe];
+ if(etabOf(e))l[K.etab]=etabOf(e);
  l[K.niv]=TA.NIV[niv].court;levelsOf(l,sx,niv,lvO);
  arr.sort((a,b)=>a.Date<b.Date?-1:a.Date>b.Date?1:0);
  e.data.lignes=arr;await EPS.setExt(APP,e.id,{lignes:arr})}
@@ -101,7 +105,7 @@ function renderRoster(){
  const st=$('#roster').scrollTop;
  const r=roster(),dot=(t,on)=>`<span class="dot ${on?'on':''}">${t}</span>`;
  $('#roster').innerHTML=r.map(e=>{const l=lig(e),on=isPresent(e),sx=sexOf(e);
-  return `<div class="srow ${on?'':'off'}" data-id="${esc(e.id)}"><input type="checkbox" ${on?'checked':''} aria-label="Présent"><span class="nm">${nm(e)}</span>`
+  return `<div class="srow ${on?'':'off'}" data-id="${esc(e.id)}"><input type="checkbox" ${on?'checked':''} aria-label="Présent"><span class="nm">${nm(e)}${etabOf(e)?` <small class="rne" title="Établissement d'origine (RNE)">${esc(etabOf(e))}</small>`:''}</span>`
    +`<button class="sx ${sx||'u'}" title="Changer le sexe">${sx==='F'?'♀ F':sx==='M'?'♂ M':'? sexe'}</button>`
    +`<span class="dots">${dot('LL',l&&pf(l[K.pal])!=null)}${dot('S',l&&pf(l[K.sau])!=null)}${dot('V',l&&pf(l[vkeys(nivOf(e.classe)).vit])!=null)}</span></div>`}).join('')||'<div class="srow">Aucun élève dans cette classe.</div>';
  $('#roster').scrollTop=st;
@@ -149,10 +153,14 @@ $('#impIn').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if
  try{const buf=await f.arrayBuffer();let off=null;if(!/\.csv$/i.test(f.name))off=await OFF.parse(buf).catch(()=>null);
   if(off){if(!STU.length)await load();
    /* sans liste d'élèves (utilisation hors portail) : les élèves sont créés d'après le fichier de la plateforme */
-   const libre=!STU.length;let r=await importOfficial(off,libre);
-   if(!libre&&r.none.length&&confirm(`${r.none.length} élève(s) du fichier ne figurent pas dans la liste (ex. ${r.none.slice(0,3).join(', ')}).\n\nLes ajouter à l'application et importer leurs résultats ?\n\nOK = les ajouter · Annuler = les ignorer`))r=await importOfficial(off,true);
+   let rne=rneOf(f.name);
+   if(!rne){const def=(()=>{try{return(JSON.parse(LS('tpa_etab')||'{}').uai||'').toUpperCase()}catch(e){return''}})();
+    const v=prompt("Le nom du fichier ne contient pas de numéro RNE (UAI) de l'établissement, ex. 0801234A.\n\nSaisissez le RNE de l'établissement d'origine de ces élèves (facultatif) :",def);rne=rneOf(' '+(v||'')+' ')||(/^\d{7}[A-Za-z]$/.test((v||'').trim())?v.trim().toUpperCase():'')}
+   const libre=!STU.length;let r=await importOfficial(off,libre,rne);
+   if(!libre&&r.none.length&&confirm(`${r.none.length} élève(s) du fichier ne figurent pas dans la liste (ex. ${r.none.slice(0,3).join(', ')}).\n\nLes ajouter à l'application et importer leurs résultats ?\n\nOK = les ajouter · Annuler = les ignorer`))r=await importOfficial(off,true,rne);
    if(r.date)SET.date=r.date;renderHome();
    let t=`✅ Export de la plateforme importé (mise à jour du ${frDate(r.date)}) : ${r.ok} élève(s) avec résultats, ${r.abs} absent(s)`+(r.crees?`, ${r.crees} élève(s) créé(s) d'après le fichier`:'')+(r.skipped?`, ${r.skipped} sans restitution`:'')+'.';
+   if(rne)t+=` Établissement d'origine : ${rne}.`;
    if(r.sexN)t+=` Sexe repris du fichier pour ${r.sexN} élève(s).`;
    if(!r.hasPerf)t+=' ⚠ Pas de feuille « _perf » : seuls les niveaux ont été repris (pas les performances).';
    if(r.none.length)t+=` ⚠ ${r.none.length} ligne(s) sans correspondance dans la liste : ${r.none.slice(0,6).join(', ')}${r.none.length>6?'…':''}.`;
@@ -337,7 +345,7 @@ function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)
 /* ───────── plateforme officielle (export « restitution globale établissement ») ───────── */
 const normK=s=>OFF.nrm(s).replace(/[^a-z0-9]/g,'');
 /* creer=true : les élèves du fichier absents de la liste sont créés localement (nom, prénom, classe) → utilisation possible sans MesAppsEPS Prof ni liste Pronote */
-async function importOfficial(r,creer){
+async function importOfficial(r,creer,rne){
  await load();
  if(creer){const have=new Set(STU.map(e=>normK(e.nom)+'|'+normK(e.prenom)+'|'+normK(e.classe)));let n=0;
   for(const o of r.rows){const nom=(o.nom||'').trim(),pre=(o.prenom||'').trim();if(!nom&&!pre)continue;
@@ -350,7 +358,7 @@ async function importOfficial(r,creer){
  const date=r.date||SET.date;let ok=0,abs=0,none=[],skipped=0,sexN=0;
  for(const o of r.rows){let c=by.get(normK(o.nom)+'|'+normK(o.prenom))||[];if(c.length>1){const f2=c.filter(e=>normK(e.classe)===normK(o.classe));c=f2.length?f2:c}
   if(c.length!==1){none.push(`${o.nom} ${o.prenom}`.trim());continue}
-  const e=c[0];{const sx=TA.normSex(o.sexe);if(sx&&!sexOf(e)){await setSexe(e,sx);sexN++}}const niv=nivOf(e.classe),vk=vkeys(niv),T=o.t,st=['pal','sau','vit'].map(t=>(T[t]||{}).st);
+  const e=c[0];if(rne){e.data.Etab=rne;await EPS.setExt(APP,e.id,{Etab:rne,lignes:lignes(e)})}{const sx=TA.normSex(o.sexe);if(sx&&!sexOf(e)){await setSexe(e,sx);sexN++}}const niv=nivOf(e.classe),vk=vkeys(niv),T=o.t,st=['pal','sau','vit'].map(t=>(T[t]||{}).st);
   if(st.every(x=>x==='pasRest'||x==null)&&!['pal','sau','vit'].some(t=>T[t]&&(T[t].val!=null||T[t].lv))){skipped++;continue}
   if(st.every(x=>x==='absent')){await patch(e,{[K.pres]:'Non',[K.src]:'Plateforme officielle'},date);abs++;continue}
   const p={[K.pres]:'Oui',[K.src]:'Plateforme officielle'},lvO={},ne=[];
@@ -402,6 +410,6 @@ async function init(){
  renderHome();
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&VIEW==='home'&&!LL.running)load().then(renderHome)});
  if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})}
-window.TAPP={$,$$,esc,frDate,isoToday,download,toast,lignes,sexOf,nivOf,vkeys,K,pf,SET,get STU(){return STU}};
+window.TAPP={etabOf,$,$$,esc,frDate,isoToday,download,toast,lignes,sexOf,nivOf,vkeys,K,pf,SET,get STU(){return STU}};
 init();
 })();
